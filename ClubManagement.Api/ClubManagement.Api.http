@@ -1,0 +1,15 @@
+@Api = http://localhost:5230
+
+### Login (Module: FrontOffice | BackOffice | CustomerDisplay)
+POST {{Api}}/api/Auths/Authenticate
+Content-Type: application/json
+
+{
+  "UserName": "",
+  "Password": "",
+  "Module": "BackOffice"
+}
+
+### Module dashboard (paste the AccessToken from the login response)
+GET {{Api}}/api/BackOffice/Dashboard
+Authorization: Bearer <AccessToken>
