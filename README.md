@@ -14,8 +14,8 @@ cd ..
 dotnet run --project ClubManagement.Api --launch-profile http   # http://localhost:5230/swagger
 ```
 
-On a server, use environment variables instead: `ConnectionStrings__DefaultConnection`, `Jwt__Key`,
-and `Cors__AllowedOrigins__0=https://your-frontend-host`.
+On a server, use environment variables instead: `ConnectionStrings__DefaultConnection` and `Jwt__Key`.
+The API accepts calls from any site (CORS allows every origin), so no front end address is configured.
 The API refuses to start without a `Jwt:Key` of at least 32 characters.
 
 ## Authentication

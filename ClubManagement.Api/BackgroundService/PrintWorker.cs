@@ -50,7 +50,7 @@ public class PrintWorker : Microsoft.Extensions.Hosting.BackgroundService
         if (!_settings.Enabled)
         {
             _monitor.SetState(PrintServiceState.Off, "The print service is switched off on this server.",
-                "Set PrintService:Enabled to true in appsettings.json and restart the web application.");
+                "Set PrintService:Enabled to true in appsettings.Production.json (server) or appsettings.Development.json (debug), and restart the web application.");
             return;
         }
 

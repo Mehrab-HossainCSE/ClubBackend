@@ -132,6 +132,8 @@ builder.Services.AddScoped<IConferenceLogRepository, ConferenceLogRepository>();
 builder.Services.AddScoped<IConferenceLogService, ConferenceLogService>();
 builder.Services.AddScoped<IKitchenDisplayRepository, KitchenDisplayRepository>();
 builder.Services.AddScoped<IKitchenDisplayService, KitchenDisplayService>();
+builder.Services.AddScoped<ICustomerDisplayRepository, CustomerDisplayRepository>();
+builder.Services.AddScoped<ICustomerDisplayService, CustomerDisplayService>();
 builder.Services.AddScoped<IItemOrderHoldRepository, ItemOrderHoldRepository>();
 builder.Services.AddScoped<IItemOrderHoldService, ItemOrderHoldService>();
 builder.Services.AddScoped<IReportHeaderService, ReportHeaderService>();
@@ -231,10 +233,11 @@ builder.Services.AddAuthorization(options =>
 });
 
 // ---------- CORS ----------
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+// Any site may call the API: sign-in uses a bearer token in the Authorization header, not cookies,
+// so no list of allowed addresses has to be kept when the API is published.
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("Frontend", policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod());
+    options.AddPolicy("Frontend", policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
 // ---------- Swagger ----------
@@ -242,6 +245,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo { Title = "Club Management API", Version = "v1" });
+    // Classes with the same name in different areas (BackOffice/FrontOffice MemberDto) need distinct schema names.
+    options.CustomSchemaIds(ClubManagement.Api.Swagger.SwaggerSchemaIds.For);
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",

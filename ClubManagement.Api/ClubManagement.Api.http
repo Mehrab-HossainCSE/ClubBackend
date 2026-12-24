@@ -13,3 +13,7 @@ Content-Type: application/json
 ### Module dashboard (paste the AccessToken from the login response)
 GET {{Api}}/api/BackOffice/Dashboard
 Authorization: Bearer <AccessToken>
+
+### Customer Display: today's open orders (token issued for CustomerDisplay)
+GET {{Api}}/api/CustomerDisplay/Orders
+Authorization: Bearer <AccessToken>

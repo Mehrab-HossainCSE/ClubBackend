@@ -5,7 +5,7 @@ public class PrintServiceSettings
 {
     public const string SectionName = "PrintService";
 
-    /// <summary>On in production and in debug (appsettings.Development.json). Only one copy per database prints at a time.</summary>
+    /// <summary>Set per environment: appsettings.Production.json (server), appsettings.Development.json (debug). Only one copy per database prints at a time.</summary>
     public bool Enabled { get; set; }
 
     /// <summary>Wait between two checks for new orders (legacy: 2 seconds).</summary>

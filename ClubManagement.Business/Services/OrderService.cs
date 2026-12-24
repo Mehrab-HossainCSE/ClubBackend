@@ -73,6 +73,11 @@ public class OrderService : IOrderService
         var tablesTask = _repo.GetTablesAsync(request.AreaId);
         var chairsTask = _repo.GetChairsAsync(request.TableId);
         var menuTask = MenuSnapshot.LoadAsync(_repo);
+        // The reads of the last checks start now as well, so the slow attendance read overlaps the others.
+        // The member is read by this same PrvCusID, so today's sale is the same sum the member row would give.
+        var attendanceTask = HasAttendanceAsync(memberTask, now);
+        var todaysSaleTask = string.IsNullOrWhiteSpace(request.PrvCusID) ? Task.FromResult(0m) : _repo.GetTodaysSaleAsync(request.PrvCusID);
+        var globalScTask = _repo.GetGlobalServiceChargePercentAsync();
         await Task.WhenAll(dayTask, memberTask, areasTask, serviceTypesTask, tablesTask, chairsTask, menuTask);
 
         // R1
@@ -104,9 +109,6 @@ public class OrderService : IOrderService
         var (rows, buildError) = OrderRowBuilder.Build(request, menu, serviceType.ServiceChargePercent, now);
         if (rows == null) return (null, buildError, false);
 
-        var attendanceTask = _repo.HasAttendanceAsync(member.CardNo, now);
-        var todaysSaleTask = _repo.GetTodaysSaleAsync(member.PrvCusID);
-        var globalScTask = _repo.GetGlobalServiceChargePercentAsync();
         await Task.WhenAll(attendanceTask, todaysSaleTask, globalScTask);
 
         if (!await attendanceTask) return (null, string.Empty, true);
@@ -121,6 +123,12 @@ public class OrderService : IOrderService
         }
 
         return (new Checked { Member = member, Area = area, ServiceType = serviceType, Table = table, Rows = rows, Totals = totals }, string.Empty, false);
+    }
+
+    private async Task<bool> HasAttendanceAsync(Task<MemberRow?> memberTask, DateTime now)
+    {
+        var member = await memberTask;
+        return member != null && await _repo.HasAttendanceAsync(member.CardNo, now);
     }
 
     // DayCloseRepositroy.IsSalePossible
@@ -140,6 +148,8 @@ public class OrderService : IOrderService
     public async Task<Result<SubmitOrderResponse>> SubmitAsync(SubmitOrderRequest request, string userId)
     {
         var now = Now;
+        // The waiter does not depend on the order: read it while the order is checked.
+        var waiterTask = FindWaiterAsync(userId);
         var (check, error, needsAttendance) = await CheckAsync(request, now);
         if (check == null)
         {
@@ -149,7 +159,6 @@ public class OrderService : IOrderService
         // Independent reads, started together; checked below in the legacy order.
         var pinTask = _repo.IsPinValidAsync(check.Member.CardNo, LegacyPasswordHasher.Hash(request.Pin));
         var dayTask = CheckDayCloseAsync(now);
-        var waiterTask = FindWaiterAsync(userId);
         await Task.WhenAll(pinTask, dayTask, waiterTask);
 
         // frmPasswordVerification
